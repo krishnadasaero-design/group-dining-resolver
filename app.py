@@ -29,6 +29,8 @@ st.set_page_config(
 
 st.title("🍽️ Group Dining Vibe & Conflict Resolver")
 st.caption("AI-Powered Single-Host Dining Search & Group Consensus Engine")
+# --- MOBILE / NEW USER UX CALLOUT ---
+st.info("📱 **Mobile Users:** Tap the top-left arrow (**>**) or sidebar icon to adjust Location, Distance, Budget & Vibe settings!")
 st.divider()
 
 # --- SIDEBAR: SEARCH & BUDGET SETTINGS ---

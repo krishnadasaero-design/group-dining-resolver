@@ -12,14 +12,13 @@ load_dotenv()
 gemini_api_key = os.getenv("GEMINI_API_KEY")
 tavily_api_key = os.getenv("TAVILY_API_KEY")
 
-# Fallback to Streamlit Secrets for cloud deployment
 if not gemini_api_key and "GEMINI_API_KEY" in st.secrets:
     gemini_api_key = st.secrets["GEMINI_API_KEY"]
 if not tavily_api_key and "TAVILY_API_KEY" in st.secrets:
     tavily_api_key = st.secrets["TAVILY_API_KEY"]
 
 # =========================================================
-# 2. UI CONFIGURATION & SIDEBAR CONTROLS
+# 2. UI CONFIGURATION & SIDEBAR CONTROLS (DEFINED FIRST)
 # =========================================================
 st.set_page_config(
     page_title="Group Dining Vibe & Conflict Resolver",
@@ -29,18 +28,6 @@ st.set_page_config(
 
 st.title("🍽️ Group Dining Vibe & Conflict Resolver")
 st.caption("AI-Powered Single-Host Dining Search & Group Consensus Engine")
-
-# --- MOBILE / NEW USER UX BANNER ---
-st.info("📱 **First time here?** Set your location, distance radius, and budget settings below or in the side menu before running the search!")
-
-# Direct expander or focus helper for mobile screens
-with st.expander("📍 **Tap here to view / verify Search & Budget Settings**", expanded=False):
-    st.write(f"**Target Location:** {base_location}")
-    st.write(f"**Distance Radius:** {radius_km} km")
-    st.write(f"**Max Budget per Head:** ₹{max_budget_per_head}")
-    st.write(f"**Selected Vibe:** {target_vibe}")
-    st.caption("💡 To change these values, open the main menu panel in the top-left corner.")
-st.divider()
 
 # --- SIDEBAR: SEARCH & BUDGET SETTINGS ---
 st.sidebar.header("📍 Search & Budget Settings")
@@ -79,6 +66,18 @@ target_vibe = st.sidebar.selectbox(
     ]
 )
 
+# --- MAIN PAGE MOBILE EXPANDER (Safe since sidebar variables are defined above) ---
+st.info("📱 **First time here?** Verify your location, distance radius, and budget settings below or in the sidebar menu before running the search!")
+
+with st.expander("📍 **Tap here to view / verify current Search & Budget Settings**", expanded=False):
+    st.write(f"**Target Location:** {base_location}")
+    st.write(f"**Distance Radius:** {radius_km} km")
+    st.write(f"**Max Budget per Head:** ₹{max_budget_per_head}")
+    st.write(f"**Selected Vibe:** {target_vibe}")
+    st.caption("💡 To change these values, open the sidebar menu in the top-left corner.")
+
+st.divider()
+
 # --- MAIN PAGE: DYNAMIC GUEST PROFILES ---
 st.subheader("👥 Group Profiles & Specific Requirements")
 st.write("Add non-negotiable dealbreakers, dietary restrictions, specific cravings, or drink requests for each guest.")
@@ -112,18 +111,10 @@ st.divider()
 # 3. HIGH-TRUST GROUNDED CONSENSUS ENGINE
 # =========================================================
 def resolve_dining_options(location, radius, budget, vibe, guests, g_key, t_key):
-    """
-    Decoupled Grounded Search Engine with Strict Anti-Hallucination Guardrails:
-    1. Executes targeted individual queries per craving to avoid messy web results.
-    2. Enforces strict filtering for 500+ review counts and 4.2+ ratings.
-    3. Rejects slashed/placeholder venue names and unverified locations.
-    """
     tavily = TavilyClient(api_key=t_key)
     
-    # 1. Extract non-empty guest cravings dynamically
     cravings_list = [g['constraints'].strip() for g in guests if g.get('constraints') and g['constraints'].strip()]
     
-    # 2. Dynamic Alcohol Keyword Detection
     alcohol_keywords = ["whisky", "whiskey", "beer", "wine", "alcohol", "cocktail", "pub", "bar", "drinks"]
     requested_alcohol = any(
         any(kw in c.lower() for kw in alcohol_keywords) 
@@ -132,21 +123,17 @@ def resolve_dining_options(location, radius, budget, vibe, guests, g_key, t_key)
 
     alcohol_search_clause = "serves alcohol bar restobar licensed" if requested_alcohol else ""
 
-    # 3. Targeted, Separated Search Queries (Prevents search engine keyword soup)
     search_results = []
     
-    # Primary venue search for location & vibe
     main_query = f"top rated popular restaurants cafes in {location} {vibe} {alcohol_search_clause} 4.2 stars rating 500 reviews"
     res_main = tavily.search(query=main_query, max_results=6)
     search_results.extend(res_main.get("results", []))
     
-    # Dedicated query per unique guest craving to guarantee accurate local matching
     for craving in cravings_list:
         craving_query = f"best {craving} in {location} top rated 4.2 rating"
         res_craving = tavily.search(query=craving_query, max_results=4)
         search_results.extend(res_craving.get("results", []))
 
-    # Clean and deduplicate web context extraction
     live_web_context = ""
     seen_urls = set()
     for res in search_results:
@@ -162,7 +149,6 @@ def resolve_dining_options(location, radius, budget, vibe, guests, g_key, t_key)
 
     combined_cravings = ", ".join(cravings_list) if cravings_list else "popular multi cuisine dishes"
 
-    # 4. Prompt with Hard Grounding Rules & No-Placeholder Constraints
     prompt = f"""
     You are an expert Local Dining Concierge and Systemic Conflict Resolver.
     Analyze the LIVE SEARCH DATA provided below to recommend 3 HIGH-TRUST, REAL, CURRENTLY OPERATING restaurants in or near {location}.
@@ -180,7 +166,7 @@ def resolve_dining_options(location, radius, budget, vibe, guests, g_key, t_key)
     {live_web_context}
 
     GROUP CONSTRAINTS:
-    - Base Location: {location} (within {radius_km} km)
+    - Base Location: {location} (within {radius} km)
     - Max Budget per Head: ₹{budget}
     - Desired Vibe: {vibe}
     - Specific Alcohol/Drink Requested: {'Yes' if requested_alcohol else 'No'}

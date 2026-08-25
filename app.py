@@ -29,8 +29,17 @@ st.set_page_config(
 
 st.title("🍽️ Group Dining Vibe & Conflict Resolver")
 st.caption("AI-Powered Single-Host Dining Search & Group Consensus Engine")
-# --- MOBILE / NEW USER UX CALLOUT ---
-st.info("📱 **Mobile Users:** Tap the top-left arrow (**>**) or sidebar icon to adjust Location, Distance, Budget & Vibe settings!")
+
+# --- MOBILE / NEW USER UX BANNER ---
+st.info("📱 **First time here?** Set your location, distance radius, and budget settings below or in the side menu before running the search!")
+
+# Direct expander or focus helper for mobile screens
+with st.expander("📍 **Tap here to view / verify Search & Budget Settings**", expanded=False):
+    st.write(f"**Target Location:** {base_location}")
+    st.write(f"**Distance Radius:** {radius_km} km")
+    st.write(f"**Max Budget per Head:** ₹{max_budget_per_head}")
+    st.write(f"**Selected Vibe:** {target_vibe}")
+    st.caption("💡 To change these values, open the main menu panel in the top-left corner.")
 st.divider()
 
 # --- SIDEBAR: SEARCH & BUDGET SETTINGS ---
